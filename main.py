@@ -7,18 +7,29 @@ import os
 import decky
 
 CONFIG = os.path.join(decky.DECKY_PLUGIN_SETTINGS_DIR, "commands.json")
+ICONS = os.path.join(decky.DECKY_PLUGIN_DIR, "icons.json")
 TIMEOUT = 60  # seconds a command may run before it is killed
 
 
+def read_config():
+    with open(CONFIG, encoding="utf-8") as f:
+        return json.load(f)
+
+
 class Plugin:
+    # The config, each command's "icon" (a Material Design Icons name)
+    # replaced by its SVG path; an unknown name gives no icon.
     async def get_config(self):
-        with open(CONFIG, encoding="utf-8") as f:
-            return json.load(f)
+        config = read_config()
+        with open(ICONS, encoding="utf-8") as f:
+            icons = json.load(f)
+        for c in config["commands"]:
+            c["icon"] = icons.get(c.get("icon", ""), "")
+        return config
 
     # Runs the index-th command; the frontend only reports failures.
     async def run(self, index: int):
-        with open(CONFIG, encoding="utf-8") as f:
-            command = json.load(f)["commands"][index]["command"]
+        command = read_config()["commands"][index]["command"]
         decky.logger.info(f"run: {command}")
         proc = await asyncio.create_subprocess_shell(
             command,

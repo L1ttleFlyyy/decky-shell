@@ -19,7 +19,7 @@ jobs:
       - name: package
         run: |
           mkdir -p out/decky-shell/dist
-          cp plugin.json package.json main.py LICENSE README.md out/decky-shell/
+          cp plugin.json package.json main.py icons.json LICENSE LICENSE-MDI README.md out/decky-shell/
           cp dist/index.js out/decky-shell/dist/
           cd out && zip -r decky-shell.zip decky-shell
       - run: gh release create "$GITHUB_REF_NAME" out/decky-shell.zip --title "$GITHUB_REF_NAME" --notes ""
