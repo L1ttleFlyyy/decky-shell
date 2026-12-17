@@ -1,4 +1,4 @@
-import { ButtonItem, PanelSection, PanelSectionRow } from "@decky/ui";
+import { ButtonItem, PanelSection, PanelSectionRow, staticClasses } from "@decky/ui";
 import { callable, definePlugin, tabsHook, toaster } from "@decky/api";
 import { mdiRobotExcitedOutline } from "@mdi/js";
 import { useEffect, useState } from "react";
@@ -24,7 +24,6 @@ const Icon = ({ path }: { path: string }) => (
   </svg>
 );
 
-// Both the tab's title and its buttons read the config.
 function useConfig(): [Config | undefined, string | undefined] {
   const [config, setConfig] = useState<Config>();
   const [error, setError] = useState<string>();
@@ -34,14 +33,34 @@ function useConfig(): [Config | undefined, string | undefined] {
   return [config, error];
 }
 
-function Title() {
-  const [config] = useConfig();
-  return <>{config?.title ?? "Shell"}</>;
+// Our own tab, built like Decky's (its PluginView and TitleView): the tab
+// title is left empty and the content draws a sticky title in Steam's title
+// style, then the buttons 16px below.
+function Tab() {
+  const [config, error] = useConfig();
+  return (
+    <div style={{ display: "flex", flexDirection: "column", paddingBottom: "20px" }}>
+      <div
+        className={staticClasses.Title}
+        style={{ display: "flex", paddingRight: "16px", position: "sticky", top: "0px" }}
+      >
+        {config?.title ?? "Shell"}
+      </div>
+      <div style={{ paddingTop: "16px" }}>
+        <Buttons config={config} error={error} />
+      </div>
+    </div>
+  );
+}
+
+// In Decky's own tab, which draws its title (the plugin's name) itself.
+function DeckyContent() {
+  const [config, error] = useConfig();
+  return <Buttons config={config} error={error} />;
 }
 
 // Laid out like Decky's plugin list: icon on the left, label on the right.
-function Buttons() {
-  const [config, error] = useConfig();
+function Buttons({ config, error }: { config?: Config; error?: string }) {
   if (error) return <PanelSection>{error}</PanelSection>;
   if (!config) return null;
   return (
@@ -75,10 +94,10 @@ function Buttons() {
 const robot = <Icon path={mdiRobotExcitedOutline} />;
 
 export default definePlugin(() => {
-  tabsHook.add({ id: TAB_ID, title: <Title />, icon: robot, content: <Buttons /> });
+  tabsHook.add({ id: TAB_ID, title: null, icon: robot, content: <Tab /> });
   return {
     name: "Shell",
-    content: <Buttons />,
+    content: <DeckyContent />,
     icon: robot,
     onDismount() {
       tabsHook.removeById(TAB_ID);
