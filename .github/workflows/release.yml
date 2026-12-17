@@ -1,0 +1,27 @@
+# Push a tag vX.Y.Z (matching package.json's version) to build the plugin and
+# publish decky-shell.zip as that tag's release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: test "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
+      - run: npm ci && npm run build
+      - name: package
+        run: |
+          mkdir -p out/decky-shell/dist
+          cp plugin.json package.json main.py LICENSE README.md out/decky-shell/
+          cp dist/index.js out/decky-shell/dist/
+          cd out && zip -r decky-shell.zip decky-shell
+      - run: gh release create "$GITHUB_REF_NAME" out/decky-shell.zip --title "$GITHUB_REF_NAME" --notes ""
+        env:
+          GH_TOKEN: ${{ github.token }}

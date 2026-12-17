@@ -1,0 +1,11 @@
+{
+  "name": "Shell",
+  "author": "L1ttleFlyyy",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["shell"],
+    "description": "A Quick Access tab of buttons, each running a shell command from a config file.",
+    "image": ""
+  }
+}
