@@ -1,11 +1,12 @@
-import { ButtonItem, PanelSection, PanelSectionRow, staticClasses } from "@decky/ui";
+import { ButtonItem, PanelSection, PanelSectionRow, ToggleField, staticClasses } from "@decky/ui";
 import { callable, definePlugin, tabsHook, toaster } from "@decky/api";
 import { mdiRobotExcitedOutline } from "@mdi/js";
 import { useEffect, useState } from "react";
 
 interface Config {
   title: string;
-  commands: { label: string; icon: string }[]; // icon: an SVG path, "" for none
+  // icon: an SVG path, "" for none; toggle: a switch instead of a button
+  commands: { label: string; icon: string; toggle?: object }[];
 }
 interface Result {
   code: number | null;
@@ -13,7 +14,49 @@ interface Result {
 }
 
 const getConfig = callable<[], Config>("get_config");
-const run = callable<[index: number], Result>("run");
+const run = callable<[index: number, key: string], Result>("run");
+type Entry = Config["commands"][number];
+
+function report(label: string, r: Result) {
+  const last = r.output.split("\n").pop() ?? "";
+  toaster.toast({
+    title: `${label} failed`,
+    body: r.code === null ? last : `exit ${r.code}${last ? `: ${last}` : ""}`,
+  });
+}
+
+// A toggle's "state" command prints on or off; anything else (or a failure)
+// leaves the switch disabled. Read when shown and after every switch.
+function Toggle({ entry, index }: { entry: Entry; index: number }) {
+  const [on, setOn] = useState<boolean>();
+  const [busy, setBusy] = useState(false);
+  const refresh = async () => {
+    const r = await run(index, "state");
+    if (r.code === 0 && (r.output === "on" || r.output === "off")) setOn(r.output === "on");
+    else {
+      setOn(undefined);
+      report(entry.label, r);
+    }
+  };
+  useEffect(() => {
+    refresh();
+  }, []);
+  return (
+    <ToggleField
+      label={entry.label}
+      icon={entry.icon ? <Icon path={entry.icon} /> : undefined}
+      checked={on ?? false}
+      disabled={on === undefined || busy}
+      onChange={async (value) => {
+        setBusy(true);
+        const r = await run(index, value ? "on" : "off");
+        if (r.code !== 0) report(entry.label, r);
+        await refresh();
+        setBusy(false);
+      }}
+    />
+  );
+}
 
 // QAM tab id: Steam's own tabs are small numbers, Decky's is 999.
 const TAB_ID = 4242;
@@ -67,17 +110,14 @@ function Buttons({ config, error }: { config?: Config; error?: string }) {
     <PanelSection>
       {config.commands.map((c, i) => (
         <PanelSectionRow key={i}>
+          {c.toggle ? (
+            <Toggle entry={c} index={i} />
+          ) : (
           <ButtonItem
             layout="below"
             onClick={async () => {
-              const r = await run(i);
-              if (r.code !== 0) {
-                const last = r.output.split("\n").pop() ?? "";
-                toaster.toast({
-                  title: `${c.label} failed`,
-                  body: r.code === null ? last : `exit ${r.code}${last ? `: ${last}` : ""}`,
-                });
-              }
+              const r = await run(i, "command");
+              if (r.code !== 0) report(c.label, r);
             }}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -85,6 +125,7 @@ function Buttons({ config, error }: { config?: Config; error?: string }) {
               <div>{c.label}</div>
             </div>
           </ButtonItem>
+          )}
         </PanelSectionRow>
       ))}
     </PanelSection>

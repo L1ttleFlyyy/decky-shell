@@ -27,9 +27,11 @@ class Plugin:
             c["icon"] = icons.get(c.get("icon", ""), "")
         return config
 
-    # Runs the index-th command; the frontend only reports failures.
-    async def run(self, index: int):
-        command = read_config()["commands"][index]["command"]
+    # Runs the index-th entry's command: "command" for a button, "on",
+    # "off" or "state" for a toggle. The frontend only reports failures.
+    async def run(self, index: int, key: str = "command"):
+        entry = read_config()["commands"][index]
+        command = entry["toggle"][key] if "toggle" in entry else entry[key]
         decky.logger.info(f"run: {command}")
         proc = await asyncio.create_subprocess_shell(
             command,
