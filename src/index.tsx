@@ -1,5 +1,5 @@
 import { ButtonItem, PanelSection, PanelSectionRow, ToggleField, staticClasses } from "@decky/ui";
-import { callable, definePlugin, tabsHook, toaster } from "@decky/api";
+import { callable, definePlugin, tabsHook, toaster, useQuickAccessVisible } from "@decky/api";
 import { mdiRobotExcitedOutline } from "@mdi/js";
 import { useEffect, useState } from "react";
 
@@ -26,7 +26,8 @@ function report(label: string, r: Result) {
 }
 
 // A toggle's "state" command prints on or off; anything else (or a failure)
-// leaves the switch disabled. Read when shown and after every switch.
+// leaves the switch disabled. Read whenever the Quick Access menu opens (the
+// tab stays mounted while it is closed) and after every switch.
 function Toggle({ entry, index }: { entry: Entry; index: number }) {
   const [on, setOn] = useState<boolean>();
   const [busy, setBusy] = useState(false);
@@ -38,9 +39,10 @@ function Toggle({ entry, index }: { entry: Entry; index: number }) {
       report(entry.label, r);
     }
   };
+  const visible = useQuickAccessVisible();
   useEffect(() => {
-    refresh();
-  }, []);
+    if (visible) refresh();
+  }, [visible]);
   return (
     <ToggleField
       label={entry.label}
